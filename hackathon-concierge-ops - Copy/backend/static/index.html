@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autonomous Hackathon Concierge & Event Operations Agent | Team Gem</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+              950: '#1e1b4b'
+            },
+            dark: {
+              bg: '#0B0F19',
+              card: '#111827',
+              border: '#1F2937',
+              hover: '#1e293b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #0B0F19;
+      color: #F3F4F6;
+    }
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card {
+      background: rgba(23, 32, 51, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(99, 102, 241, 0.4);
+      border-radius: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.8);
+    }
+    .pulse-glow-indigo {
+      box-shadow: 0 0 25px rgba(99, 102, 241, 0.25);
+    }
+    .pulse-glow-emerald {
+      box-shadow: 0 0 25px rgba(16, 185, 129, 0.25);
+    }
+    .pulse-glow-red {
+      box-shadow: 0 0 25px rgba(239, 68, 68, 0.25);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased custom-scrollbar">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col space-y-3 pointer-events-none"></div>
+
+  <!-- Main Layout -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-screen overflow-hidden">
+    
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="w-full lg:w-64 glass-panel flex-shrink-0 flex flex-col justify-between border-r border-dark-border z-30 transition-all duration-300">
+      <div>
+        <!-- Brand Header -->
+        <div class="p-5 border-b border-dark-border flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div id="brand-icon-box" class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+              <i data-lucide="bot" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+              <h1 class="text-base font-bold text-white tracking-tight flex items-center gap-1.5">
+                <span id="portal-title-prefix">Concierge</span>
+                <span id="portal-badge-mode" class="text-[10px] uppercase font-extrabold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 px-1.5 py-0.5 rounded">Hacker</span>
+              </h1>
+              <p class="text-xs text-slate-400">Team Gem • Event Suite</p>
+            </div>
+          </div>
+          <!-- Mobile Menu Toggle Button -->
+          <button id="mobile-nav-toggle" class="lg:hidden text-slate-400 hover:text-white p-2 rounded-lg bg-slate-800/50">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- PORTAL ACCESS & USER SESSION BAR -->
+        <div class="p-3 border-b border-dark-border bg-slate-900/60" id="portal-control-container">
+          <!-- Unauthenticated View -->
+          <div id="portal-bar-unauth" class="flex flex-col gap-2">
+            <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Account Session:</div>
+            <button onclick="openModal('modal-login-user')" class="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-600/30 transition-all">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>Log In to Account</span>
+            </button>
+            <button onclick="openModal('modal-register-user')" class="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold text-indigo-300 hover:text-white bg-indigo-950/60 hover:bg-indigo-900/80 border border-indigo-500/30 transition-all">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Register for Hackathon</span>
+            </button>
+            <button onclick="promptOrganizerLogin()" class="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white bg-slate-900/80 border border-slate-800 transition-all mt-1">
+              <i data-lucide="shield" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Organizer Passcode</span>
+            </button>
+          </div>
+
+          <!-- Authenticated Participant View -->
+          <div id="portal-bar-participant" class="hidden flex-col gap-2">
+            <div class="flex items-center gap-2.5 bg-slate-950 p-2.5 rounded-xl border border-indigo-500/30">
+              <img id="user-nav-avatar" class="w-8 h-8 rounded-full border border-indigo-400 bg-slate-800" src="https://api.dicebear.com/7.x/bottts/svg?seed=User" alt="Avatar">
+              <div class="overflow-hidden flex-1">
+                <div id="user-nav-name" class="text-xs font-bold text-white truncate">Hacker</div>
+                <div id="user-nav-role" class="text-[10px] text-indigo-300 truncate">Participant</div>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-1.5">
+              <button onclick="openModal('modal-invitations')" class="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-bold text-purple-300 bg-purple-950/60 hover:bg-purple-900/80 border border-purple-500/30 transition-all">
+                <i data-lucide="mail" class="w-3.5 h-3.5 text-purple-400"></i>
+                <span>Invites</span>
+                <span id="user-invite-badge" class="ml-1 text-[10px] bg-purple-500 text-white px-1.5 py-0.2 rounded-full hidden">0</span>
+              </button>
+              <button onclick="handleUserLogout()" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-red-400 bg-slate-900 border border-slate-800 transition-all">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Organizer Admin Mode View -->
+          <div id="portal-bar-organizer" class="hidden flex-col gap-2">
+            <div class="flex items-center justify-between bg-red-950/30 px-3 py-2 rounded-xl border border-red-500/30 text-xs">
+              <span class="font-bold text-red-300 flex items-center gap-1.5">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-red-400"></i> Admin Session
+              </span>
+              <span class="text-[10px] text-red-400 bg-red-500/20 px-1.5 py-0.5 rounded border border-red-500/30">Unlocked</span>
+            </div>
+            <button onclick="lockOrganizerSession()" class="w-full flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 bg-slate-900 hover:bg-slate-800 border border-slate-800 transition-all">
+              <i data-lucide="log-out" class="w-3.5 h-3.5 text-indigo-400"></i>
+              <span>Exit Admin Console</span>
+            </button>
+          </div>
+        </div>
+
+
+        <!-- Navigation Links (Dynamic per Portal Mode) -->
+        <nav id="nav-menu" class="p-3 space-y-1.5 hidden lg:block">
+          <!-- Dynamic Nav Items Rendered by JS -->
+        </nav>
+      </div>
+
+      <!-- Footer Team Badge -->
+      <div class="p-4 border-t border-dark-border bg-slate-900/40 m-2 rounded-xl">
+        <div class="flex items-center space-x-3">
+          <div class="flex -space-x-2">
+            <img class="w-7 h-7 rounded-full border border-indigo-400 bg-slate-800" src="https://api.dicebear.com/7.x/bottts/svg?seed=Niharika" alt="Niharika">
+            <img class="w-7 h-7 rounded-full border border-purple-400 bg-slate-800" src="https://api.dicebear.com/7.x/bottts/svg?seed=Grishmee" alt="Grishmee">
+            <img class="w-7 h-7 rounded-full border border-pink-400 bg-slate-800" src="https://api.dicebear.com/7.x/bottts/svg?seed=Harika" alt="Harika">
+            <img class="w-7 h-7 rounded-full border border-emerald-400 bg-slate-800" src="https://api.dicebear.com/7.x/bottts/svg?seed=Jigyansa" alt="Jigyansa">
+          </div>
+          <div>
+            <div class="text-xs font-semibold text-white">Team Gem (4 Members)</div>
+            <div class="text-[10px] text-emerald-400 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              All Systems Operational
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col h-screen overflow-y-auto custom-scrollbar p-4 lg:p-8">
+      
+      <!-- Top Action Bar & Portal Role Indicator -->
+      <header id="top-app-header" class="glass-panel rounded-2xl p-5 mb-6 flex flex-col md:flex-row items-center justify-between gap-4 border border-white/5 shadow-2xl">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="portal-header-badge" class="px-2.5 py-1 text-xs font-bold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 flex items-center gap-1.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400"></i>
+              Participant Experience Portal
+            </span>
+            <span id="ai-mode-pill" class="text-xs text-slate-400 font-medium">Grounded 24/7 AI Concierge</span>
+          </div>
+          <h2 id="current-view-title" class="text-2xl font-extrabold text-white mt-1.5 tracking-tight">Participant Overview</h2>
+        </div>
+
+        <!-- Real-Time Countdown Timer -->
+        <div class="flex items-center gap-2 bg-slate-900/80 px-4 py-2.5 rounded-xl border border-indigo-500/30 pulse-glow-indigo">
+          <div class="flex items-center gap-1.5 text-indigo-400 mr-2">
+            <i data-lucide="clock" class="w-5 h-5 animate-spin" style="animation-duration: 12s;"></i>
+            <span class="text-xs font-bold uppercase tracking-wider">Code Freeze:</span>
+          </div>
+          <div class="flex items-center space-x-1.5 font-mono text-white text-base font-bold">
+            <div class="bg-indigo-950/80 px-2 py-1 rounded border border-indigo-500/40 text-indigo-300" id="timer-days">00d</div>
+            <span>:</span>
+            <div class="bg-indigo-950/80 px-2 py-1 rounded border border-indigo-500/40 text-indigo-300" id="timer-hours">00h</div>
+            <span>:</span>
+            <div class="bg-indigo-950/80 px-2 py-1 rounded border border-indigo-500/40 text-indigo-300" id="timer-minutes">00m</div>
+            <span>:</span>
+            <div class="bg-indigo-950/80 px-2 py-1 rounded border border-indigo-500/40 text-indigo-300" id="timer-seconds">00s</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ==================== PUBLIC LANDING PAGE (NO OPERATIONS) ==================== -->
+      <section id="view-landing" class="tab-view space-y-8">
+        <!-- Hero Banner -->
+        <div class="glass-panel rounded-3xl p-8 lg:p-12 border border-indigo-500/30 bg-gradient-to-br from-indigo-950/80 via-purple-950/40 to-slate-950 relative overflow-hidden text-center max-w-5xl mx-auto shadow-2xl pulse-glow-indigo">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-xs font-bold mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Official Hackathon Platform 2026 • Team Gem
+          </div>
+          <h1 class="text-3xl lg:text-5xl font-black text-white tracking-tight leading-tight mb-4">
+            Global AI & Web3 Innovators Hackathon
+          </h1>
+          <p class="text-sm lg:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed mb-6">
+            Build autonomous AI agents, multi-agent workflows, and decentralized infrastructure. Access 24/7 grounded RAG assistance, automated teammate matching, and submission health telemetry.
+          </p>
+
+          <!-- Live Countdown Banner on Landing Page -->
+          <div class="inline-flex items-center gap-3 bg-slate-950/80 px-6 py-3 rounded-2xl border border-indigo-500/30 mb-8 font-mono text-sm shadow-inner">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+              <i data-lucide="clock" class="w-4 h-4 text-indigo-400"></i> Code Freeze In:
+            </span>
+            <div class="flex items-center gap-2 font-bold text-white">
+              <span id="timer-days" class="bg-indigo-950 px-2 py-1 rounded border border-indigo-500/30 text-indigo-300">00d</span>
+              <span>:</span>
+              <span id="timer-hours" class="bg-indigo-950 px-2 py-1 rounded border border-indigo-500/30 text-indigo-300">00h</span>
+              <span>:</span>
+              <span id="timer-minutes" class="bg-indigo-950 px-2 py-1 rounded border border-indigo-500/30 text-indigo-300">00m</span>
+              <span>:</span>
+              <span id="timer-seconds" class="bg-indigo-950 px-2 py-1 rounded border border-indigo-500/30 text-indigo-300">00s</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-4 mb-8">
+            <button onclick="openModal('modal-register-user')" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-extrabold text-sm shadow-xl shadow-indigo-600/40 flex items-center gap-2 transform hover:-translate-y-0.5 transition-all">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Register for Hackathon</span>
+            </button>
+            <button onclick="openModal('modal-login-user')" class="px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white border border-slate-700 font-extrabold text-sm flex items-center gap-2 transition-all">
+              <i data-lucide="log-in" class="w-4 h-4 text-indigo-400"></i>
+              <span>Log In to Dashboard</span>
+            </button>
+            <button onclick="promptOrganizerLogin()" class="px-5 py-3.5 rounded-2xl bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-500/30 font-bold text-sm flex items-center gap-2 transition-all">
+              <i data-lucide="shield" class="w-4 h-4 text-red-400"></i>
+              <span>Organizer Passcode</span>
+            </button>
+          </div>
+
+          <!-- Quick Seed Demo Login Options -->
+          <div class="bg-slate-900/80 p-4 rounded-2xl border border-dark-border max-w-xl mx-auto text-left">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Instant 1-Click Demo Login (Seed Hackers):</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="quickDemoLogin('niharika@hackathon-gem.ai')" class="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-indigo-950 border border-slate-800 hover:border-indigo-500/40 text-left transition-all">
+                <div class="text-[11px] font-bold text-white truncate">Niharika</div>
+                <div class="text-[9px] text-indigo-400 truncate">AI/ML Eng</div>
+              </button>
+              <button onclick="quickDemoLogin('grishmee@hackathon-gem.ai')" class="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-purple-950 border border-slate-800 hover:border-purple-500/40 text-left transition-all">
+                <div class="text-[11px] font-bold text-white truncate">S Grishmee</div>
+                <div class="text-[9px] text-purple-400 truncate">Full Stack</div>
+              </button>
+              <button onclick="quickDemoLogin('alex.rivera@neural.dev')" class="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-emerald-950 border border-slate-800 hover:border-emerald-500/40 text-left transition-all">
+                <div class="text-[11px] font-bold text-white truncate">Alex Rivera</div>
+                <div class="text-[9px] text-emerald-400 truncate">AI/ML Eng</div>
+              </button>
+              <button onclick="quickDemoLogin('elena.rostova@devnet.org')" class="px-2.5 py-2 rounded-xl bg-slate-950 hover:bg-pink-950 border border-slate-800 hover:border-pink-500/40 text-left transition-all">
+                <div class="text-[11px] font-bold text-white truncate">Elena Rostova</div>
+                <div class="text-[9px] text-pink-400 truncate">Frontend</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5 Key Tracks Highlight -->
+        <div class="max-w-5xl mx-auto space-y-3">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 text-center">Featured Hackathon Tracks</h3>
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+            <div class="glass-card p-3.5 rounded-xl border border-indigo-500/20 text-center space-y-1">
+              <i data-lucide="cpu" class="w-5 h-5 mx-auto text-indigo-400"></i>
+              <div class="font-bold text-white">Autonomous AI</div>
+            </div>
+            <div class="glass-card p-3.5 rounded-xl border border-purple-500/20 text-center space-y-1">
+              <i data-lucide="wrench" class="w-5 h-5 mx-auto text-purple-400"></i>
+              <div class="font-bold text-white">Dev Tooling</div>
+            </div>
+            <div class="glass-card p-3.5 rounded-xl border border-emerald-500/20 text-center space-y-1">
+              <i data-lucide="blocks" class="w-5 h-5 mx-auto text-emerald-400"></i>
+              <div class="font-bold text-white">Web3 & DAOs</div>
+            </div>
+            <div class="glass-card p-3.5 rounded-xl border border-pink-500/20 text-center space-y-1">
+              <i data-lucide="heart-pulse" class="w-5 h-5 mx-auto text-pink-400"></i>
+              <div class="font-bold text-white">Healthcare</div>
+            </div>
+            <div class="glass-card p-3.5 rounded-xl border border-amber-500/20 text-center space-y-1">
+              <i data-lucide="leaf" class="w-5 h-5 mx-auto text-amber-400"></i>
+              <div class="font-bold text-white">Climate Tech</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Locked Features Preview (No Operations Executable) -->
+        <div class="max-w-5xl mx-auto bg-slate-900/40 p-6 rounded-3xl border border-dark-border space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i data-lucide="lock" class="w-4 h-4 text-amber-400"></i>
+              Platform Operations Suite (Authentication Required)
+            </h3>
+            <span class="text-xs text-slate-400">Login or Register to Access</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="glass-card p-5 rounded-2xl border border-white/5 opacity-75 relative">
+              <div class="flex items-center gap-2 text-indigo-400 font-bold text-sm mb-1">
+                <i data-lucide="bot" class="w-4 h-4"></i> Grounded AI Concierge
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                Ask questions about PDF rulebooks with verified page citations and zero hallucination.
+              </p>
+              <button onclick="openModal('modal-login-user')" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 rounded-xl flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i> Login to Chat
+              </button>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl border border-white/5 opacity-75 relative">
+              <div class="flex items-center gap-2 text-purple-400 font-bold text-sm mb-1">
+                <i data-lucide="users" class="w-4 h-4"></i> Teammate Matchmaker
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                100-point compatibility algorithm matching skills, roles, and track interests.
+              </p>
+              <button onclick="openModal('modal-login-user')" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 rounded-xl flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i> Login to Match
+              </button>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl border border-white/5 opacity-75 relative">
+              <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm mb-1">
+                <i data-lucide="file-check" class="w-4 h-4"></i> Submission Telemetry
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed mb-3">
+                Automated 6-dimensional health score and remediation advice for judging readiness.
+              </p>
+              <button onclick="openModal('modal-login-user')" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 rounded-xl flex items-center justify-center gap-1.5 transition-all">
+                <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i> Login to Submit
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: HACKATHONS & EVENTS DIRECTORY & ADMIN CONSOLE -->
+      <section id="view-events" class="tab-view space-y-6">
+        <!-- Section A: Main Events List Directory -->
+        <div id="events-list-section" class="space-y-6">
+          <!-- Header Banner -->
+          <div class="glass-panel rounded-2xl p-6 border border-indigo-500/30 bg-gradient-to-r from-indigo-950/70 via-purple-950/40 to-slate-900/80 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Official Directory</span>
+                <span class="text-xs text-slate-400">Multi-Event Hackathon Portal</span>
+              </div>
+              <h3 class="text-2xl font-black text-white">Active & Upcoming Hackathons</h3>
+              <p class="text-xs text-slate-300 max-w-xl leading-relaxed">
+                Explore active global AI & Web3 competitions, register per event, form teams, inspect submitted projects, and manage operations.
+              </p>
+            </div>
+            <div class="flex items-center gap-3">
+              <button onclick="promptCreateEvent()" id="btn-admin-create-event" class="hidden px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-lg shadow-red-600/30 flex items-center gap-2 transition-all">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Create New Hackathon</span>
+              </button>
+              <button onclick="switchTab('matching')" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-lg shadow-purple-600/30 flex items-center gap-2 transition-all">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span>Find Teammates</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Events Grid -->
+          <div id="events-grid-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Dynamically populated via JS -->
+          </div>
+        </div>
+
+        <!-- Section B: Event Inspector Console (Selected Event Teams & Submissions) -->
+        <div id="event-inspector-section" class="hidden space-y-6">
+          <div class="flex items-center justify-between">
+            <button onclick="backToEventsList()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700 transition-all flex items-center gap-2">
+              <i data-lucide="arrow-left" class="w-4 h-4 text-indigo-400"></i>
+              <span>Back to Hackathons Directory</span>
+            </button>
+            <div id="event-inspector-admin-actions" class="hidden flex items-center gap-2">
+              <button id="btn-inspector-edit-event" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-md transition-all flex items-center gap-1.5">
+                <i data-lucide="edit-3" class="w-4 h-4"></i> Edit Hackathon
+              </button>
+              <button id="btn-inspector-delete-event" class="px-3.5 py-2 rounded-xl bg-red-950/80 hover:bg-red-900 text-red-300 text-xs font-bold border border-red-500/30 transition-all flex items-center gap-1.5">
+                <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Hackathon
+              </button>
+            </div>
+          </div>
+
+          <!-- Event Detail Header Banner -->
+          <div id="event-inspector-header" class="glass-panel rounded-2xl p-6 border border-white/10 relative overflow-hidden">
+            <!-- Populated dynamically by JS -->
+          </div>
+
+          <!-- Inspector Console Sub-Tabs -->
+          <div class="border-b border-dark-border flex items-center gap-2 overflow-x-auto text-xs font-bold custom-scrollbar">
+            <button onclick="switchEventInspectorSubTab('leaderboard')" id="tab-btn-inspector-leaderboard" class="py-2.5 px-4 border-b-2 border-amber-400 text-amber-300 font-extrabold flex items-center gap-2 transition-all whitespace-nowrap">
+              <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+              <span>Hackathon Leaderboard & Admin Scoring</span>
+            </button>
+            <button onclick="switchEventInspectorSubTab('submissions')" id="tab-btn-inspector-submissions" class="py-2.5 px-4 border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 transition-all whitespace-nowrap">
+              <i data-lucide="file-check" class="w-4 h-4"></i>
+              <span>Hackathon Submissions Evaluation (<span id="inspector-subs-count">0</span>)</span>
+            </button>
+            <button onclick="switchEventInspectorSubTab('teams')" id="tab-btn-inspector-teams" class="py-2.5 px-4 border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 transition-all whitespace-nowrap">
+              <i data-lucide="users" class="w-4 h-4"></i>
+              <span>Teams & Roster Management (<span id="inspector-teams-count">0</span>)</span>
+            </button>
+          </div>
+
+          <!-- Sub-Tab Content 1: Event Leaderboard & Admin Scoring -->
+          <div id="inspector-subtab-leaderboard" class="space-y-4">
+            <div class="glass-panel rounded-2xl p-5 border border-amber-500/20 space-y-3">
+              <div class="flex items-center justify-between border-b border-dark-border pb-3">
+                <div>
+                  <h4 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="crown" class="w-4 h-4 text-amber-400"></i>
+                    Official Hackathon Leaderboard & Admin Scoring Ranks
+                  </h4>
+                  <p class="text-[11px] text-slate-400">Rankings calculated from Admin Judge Marks (70%) + Submission Automated Health Telemetry (30%).</p>
+                </div>
+              </div>
+              <div id="inspector-leaderboard-container" class="space-y-3">
+                <!-- Rendered dynamically via JS -->
+              </div>
+            </div>
+          </div>
+
+
+          <!-- Sub-Tab Content 2: Submissions & Health Evaluation -->
+          <div id="inspector-subtab-submissions" class="hidden space-y-4">
+            <div id="inspector-submissions-container" class="space-y-4">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Sub-Tab Content 3: Teams & Roster Management -->
+          <div id="inspector-subtab-teams" class="hidden space-y-4">
+            <div class="flex items-center justify-between pb-2">
+              <div class="text-xs font-bold text-slate-300">Registered Event Teams</div>
+              <button onclick="promptAdminAddTeamToEvent()" id="btn-admin-add-team-event" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold flex items-center gap-1 transition-all">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Team to Event
+              </button>
+            </div>
+            <div id="inspector-teams-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+
+      <!-- TAB: PARTICIPANT DASHBOARD -->
+      <section id="view-participant_dashboard" class="tab-view space-y-6">
+
+
+        <!-- Hero Welcome Card -->
+        <div class="glass-panel rounded-2xl p-6 border border-indigo-500/20 bg-gradient-to-r from-indigo-950/50 via-purple-950/30 to-slate-900/60 relative overflow-hidden">
+          <div class="relative z-10 space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Hacking Phase Active</span>
+              <span class="text-xs text-slate-400">Global AI & Web3 Innovators Hackathon 2026</span>
+            </div>
+            <h3 class="text-2xl font-extrabold text-white">Welcome, Hacker! 🚀</h3>
+            <p class="text-xs text-slate-300 max-w-2xl leading-relaxed">
+              Your autonomous hackathon copilot is active 24/7. Ask questions about rulebooks with verified citations, find compatible teammates for your track, and verify your submission health before the final countdown.
+            </p>
+            <div class="pt-3 flex flex-wrap gap-3">
+              <button onclick="switchTab('chat')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all">
+                <i data-lucide="message-square" class="w-4 h-4"></i>
+                <span>Ask AI Concierge</span>
+              </button>
+              <button onclick="switchTab('matching')" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-purple-600/30 flex items-center gap-2 transition-all">
+                <i data-lucide="users" class="w-4 h-4"></i>
+                <span>Find Teammates</span>
+              </button>
+              <button onclick="switchTab('submissions')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center gap-2 transition-all">
+                <i data-lucide="file-check" class="w-4 h-4"></i>
+                <span>Check Submission Health</span>
+              </button>
+              <button onclick="switchTab('help_desk')" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl border border-slate-700 flex items-center gap-2 transition-all">
+                <i data-lucide="life-buoy" class="w-4 h-4 text-pink-400"></i>
+                <span>Request Organizer Help</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Metrics for Participant -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="glass-card rounded-xl p-4 border border-white/5">
+            <div class="flex items-center justify-between text-slate-400 mb-1">
+              <span class="text-xs font-medium">Registered Hackers</span>
+              <i data-lucide="users" class="w-4 h-4 text-indigo-400"></i>
+            </div>
+            <div class="text-2xl font-bold text-white" id="p-stat-participants">--</div>
+            <div class="text-[11px] text-indigo-300 mt-1" id="p-stat-looking">-- seeking teammates</div>
+          </div>
+
+          <div class="glass-card rounded-xl p-4 border border-white/5">
+            <div class="flex items-center justify-between text-slate-400 mb-1">
+              <span class="text-xs font-medium">Active Teams</span>
+              <i data-lucide="network" class="w-4 h-4 text-purple-400"></i>
+            </div>
+            <div class="text-2xl font-bold text-white" id="p-stat-teams">--</div>
+            <div class="text-[11px] text-purple-300 mt-1">Formed & building</div>
+          </div>
+
+          <div class="glass-card rounded-xl p-4 border border-white/5">
+            <div class="flex items-center justify-between text-slate-400 mb-1">
+              <span class="text-xs font-medium">Total Prize Pool</span>
+              <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div class="text-2xl font-bold text-white">$150,000+</div>
+            <div class="text-[11px] text-amber-400 mt-1">Cash + Accelerator</div>
+          </div>
+
+          <div class="glass-card rounded-xl p-4 border border-white/5">
+            <div class="flex items-center justify-between text-slate-400 mb-1">
+              <span class="text-xs font-medium">Max Team Size</span>
+              <i data-lucide="user-check" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <div class="text-2xl font-bold text-white">4 Hackers</div>
+            <div class="text-[11px] text-emerald-400 mt-1">1 to 4 members</div>
+          </div>
+        </div>
+
+        <!-- USER DASHBOARD: MY REGISTERED EVENTS & MY TEAM MANAGEMENT -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Card 1: My Registered Events -->
+          <div class="glass-panel rounded-2xl p-6 border border-indigo-500/30 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="trophy" class="w-4.5 h-4.5 text-amber-400"></i>
+                My Registered Events & Deliverables
+              </h3>
+              <button onclick="switchTab('events')" class="text-xs text-indigo-400 hover:underline flex items-center gap-1 font-bold">
+                <span>Browse All Events</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <div id="user-registered-events-container" class="space-y-3">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- Card 2: My Active Team & Member Management -->
+          <div class="glass-panel rounded-2xl p-6 border border-purple-500/30 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="users" class="w-4.5 h-4.5 text-purple-400"></i>
+                My Team Management & Roster
+              </h3>
+              <span id="user-team-role-badge" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">Status</span>
+            </div>
+
+            <div id="user-team-management-container" class="space-y-3">
+              <!-- Rendered dynamically by JS -->
+            </div>
+          </div>
+        </div>
+
+
+        <!-- Participant Live Timeline & Activity -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Hackathon Tracks -->
+          <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="compass" class="w-4 h-4 text-indigo-400"></i>
+              Hackathon Tracks & Thematic Focus
+            </h3>
+            <div class="space-y-2.5">
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-dark-border text-xs flex items-center justify-between">
+                <span class="font-bold text-indigo-300">Track 1: Autonomous AI Agents</span>
+                <span class="text-[11px] text-slate-400">Multi-agent orchestration & tool-use</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-dark-border text-xs flex items-center justify-between">
+                <span class="font-bold text-purple-300">Track 2: Developer Tooling & Infra</span>
+                <span class="text-[11px] text-slate-400">Telemetry, automated QA & DevOps</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-dark-border text-xs flex items-center justify-between">
+                <span class="font-bold text-pink-300">Track 3: Decentralized Systems & Web3</span>
+                <span class="text-[11px] text-slate-400">Smart contract agents & escrows</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-dark-border text-xs flex items-center justify-between">
+                <span class="font-bold text-emerald-300">Track 4: Healthcare & Life Sciences</span>
+                <span class="text-[11px] text-slate-400">Clinical decision copilots</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/80 border border-dark-border text-xs flex items-center justify-between">
+                <span class="font-bold text-cyan-300">Track 5: Climate Tech & Smart Cities</span>
+                <span class="text-[11px] text-slate-400">Microgrids & carbon accounting</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Event Feed -->
+          <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-4">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="rss" class="w-4 h-4 text-purple-400"></i>
+              Event Announcements & Milestone Feed
+            </h3>
+            <div id="participant-activity-list" class="space-y-2.5 max-h-64 overflow-y-auto custom-scrollbar pr-1">
+              <div class="text-xs text-slate-500 text-center py-6">Loading announcements...</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: AI CONCIERGE (RAG) -->
+      <section id="view-chat" class="tab-view hidden space-y-4 flex-1 flex flex-col">
+        <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-xl p-3.5 flex items-start gap-3 text-xs text-indigo-200">
+          <i data-lucide="shield-check" class="w-5 h-5 text-indigo-400 flex-shrink-0 mt-0.5"></i>
+          <div>
+            <span class="font-bold text-white">Grounded Non-Hallucinating RAG Concierge:</span>
+            Answers are strictly retrieved from official uploaded hackathon rulebooks and schedules. If a question is not found in the documents, the agent will refuse to fabricate rules and directly return the organizer contact fallback notice.
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl flex-1 flex flex-col border border-white/5 overflow-hidden shadow-2xl" style="min-height: 520px;">
+          <div class="p-4 border-b border-dark-border flex items-center justify-between bg-slate-900/60">
+            <div class="flex items-center space-x-3">
+              <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+                <i data-lucide="bot" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-white">Autonomous Concierge Bot</h3>
+                <p class="text-[11px] text-emerald-400 flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Grounded Vector Retrieval Active
+                </p>
+              </div>
+            </div>
+            <button onclick="clearChatHistory()" class="text-xs text-slate-400 hover:text-red-400 px-3 py-1.5 rounded-lg border border-slate-700 hover:border-red-500/40 transition-all flex items-center gap-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear History
+            </button>
+          </div>
+
+          <div id="chat-messages" class="flex-1 p-5 overflow-y-auto space-y-4 custom-scrollbar bg-slate-950/40">
+            <div class="flex items-start space-x-3">
+              <div class="w-8 h-8 rounded-full bg-indigo-600/80 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">AI</div>
+              <div class="max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl p-4 text-sm text-slate-200 space-y-2">
+                <p>👋 Welcome to the <strong>Global AI & Web3 Hackathon 2026</strong> Concierge! I am your 24/7 autonomous participant assistant.</p>
+                <p class="text-xs text-slate-400">Ask me anything about team rules, submission deadlines, judging criteria, Wi-Fi credentials, or prize allocations. All responses are verified against official event documents with source citations.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-4 py-2.5 bg-slate-900/80 border-t border-dark-border flex items-center gap-2 overflow-x-auto custom-scrollbar">
+            <span class="text-[11px] text-slate-500 font-semibold flex-shrink-0 flex items-center gap-1">
+              <i data-lucide="lightbulb" class="w-3.5 h-3.5 text-amber-400"></i> Suggestions:
+            </span>
+            <button onclick="sendQuickPrompt('What is the maximum team size allowed?')" class="text-xs bg-slate-800 hover:bg-indigo-600/30 text-slate-300 hover:text-indigo-200 border border-slate-700 hover:border-indigo-500/40 px-2.5 py-1 rounded-full whitespace-nowrap transition-all">
+              👥 Max team size?
+            </button>
+            <button onclick="sendQuickPrompt('What are the judging criteria and point weights?')" class="text-xs bg-slate-800 hover:bg-indigo-600/30 text-slate-300 hover:text-indigo-200 border border-slate-700 hover:border-indigo-500/40 px-2.5 py-1 rounded-full whitespace-nowrap transition-all">
+              ⚖️ Judging criteria & points?
+            </button>
+            <button onclick="sendQuickPrompt('When is the submission deadline and code freeze?')" class="text-xs bg-slate-800 hover:bg-indigo-600/30 text-slate-300 hover:text-indigo-200 border border-slate-700 hover:border-indigo-500/40 px-2.5 py-1 rounded-full whitespace-nowrap transition-all">
+              ⏰ Submission deadline?
+            </button>
+            <button onclick="sendQuickPrompt('What is the Wi-Fi password for the venue?')" class="text-xs bg-slate-800 hover:bg-indigo-600/30 text-slate-300 hover:text-indigo-200 border border-slate-700 hover:border-indigo-500/40 px-2.5 py-1 rounded-full whitespace-nowrap transition-all">
+              📶 Wi-Fi password?
+            </button>
+            <button onclick="sendQuickPrompt('Can we use quantum teleportation from Mars?')" class="text-xs bg-slate-800 hover:bg-pink-600/30 text-slate-300 hover:text-pink-200 border border-slate-700 hover:border-pink-500/40 px-2.5 py-1 rounded-full whitespace-nowrap transition-all">
+              🛡️ Test Fallback (Out of Doc)
+            </button>
+          </div>
+
+          <div class="p-4 bg-slate-900 border-t border-dark-border">
+            <form id="chat-form" onsubmit="handleChatSubmit(event)" class="flex items-center gap-3">
+              <input id="chat-input" type="text" placeholder="Ask a question about hackathon rules, deadlines, judging..." class="flex-1 bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 outline-none transition-all" autocomplete="off">
+              <button id="chat-send-btn" type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-5 py-3 rounded-xl text-sm flex items-center gap-2 shadow-lg shadow-indigo-600/30 transition-all">
+                <span>Send</span>
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: TEAM MATCHING -->
+      <section id="view-matching" class="tab-view hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-4">
+          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-dark-border pb-4">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="users" class="w-5 h-5 text-purple-400"></i>
+                Autonomous Team Matcher & Participant Discovery
+              </h3>
+              <p class="text-xs text-slate-400">Algorithmic matchmaking pairing complementary roles, shared track interests, and technical skill matrices.</p>
+            </div>
+            <button onclick="openCreateParticipantModal()" class="bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-purple-600/30 flex items-center gap-2 transition-all">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Register Hacker Profile</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap" id="role-filters-container">
+            <span class="text-xs text-slate-400 font-semibold mr-1">Filter Role:</span>
+            <button onclick="filterParticipantsByRole('')" class="role-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-purple-600 text-white">All</button>
+            <button onclick="filterParticipantsByRole('AI/ML Engineer')" class="role-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">AI/ML</button>
+            <button onclick="filterParticipantsByRole('Full Stack Developer')" class="role-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Full Stack</button>
+            <button onclick="filterParticipantsByRole('Backend Developer')" class="role-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Backend</button>
+            <button onclick="filterParticipantsByRole('Frontend Developer')" class="role-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Frontend</button>
+            <button onclick="filterParticipantsByRole('UI/UX Designer')" class="role-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">UI/UX</button>
+            <button onclick="filterParticipantsByRole('Blockchain Developer')" class="role-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">Blockchain</button>
+            <button onclick="filterParticipantsByRole('Product Manager')" class="role-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">PM</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="participants-cards-container">
+          <div class="col-span-full text-center py-12 text-slate-500">Loading participants and team candidates...</div>
+        </div>
+      </section>
+
+      <!-- TAB: SUBMISSION HEALTH -->
+      <section id="view-submissions" class="tab-view hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-4">
+          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-dark-border pb-4">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="file-check" class="w-5 h-5 text-emerald-400"></i>
+                Submission Health & Quality Scorer
+              </h3>
+              <p class="text-xs text-slate-400">Automated multi-factor quality inspection analyzing GitHub repo validity, demo videos, description depth, and team composition.</p>
+            </div>
+            <button onclick="openNewSubmissionModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center gap-2 transition-all">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Create / Edit Project Submission</span>
+            </button>
+          </div>
+
+          <div class="space-y-4" id="submissions-list-container">
+            <div class="text-center py-12 text-slate-500">Loading project submissions and health diagnostics...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PARTICIPANT HELP DESK -->
+      <section id="view-help_desk" class="tab-view hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-6 max-w-3xl">
+          <div class="border-b border-dark-border pb-4">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="life-buoy" class="w-5 h-5 text-pink-400"></i>
+              Participant Support & Organizer Help Desk
+            </h3>
+            <p class="text-xs text-slate-400">Facing a technical roadblock, need a mentor, or experiencing Wi-Fi issues? Submit a ticket directly to the organizer command center.</p>
+          </div>
+
+          <form onsubmit="submitParticipantHelpTicket(event)" class="space-y-4 text-xs">
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">Issue Subject / Roadblock</label>
+              <input id="help-title" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:border-pink-500 outline-none" placeholder="e.g. Need PyTorch / LangChain Mentor in Room 4">
+            </div>
+            <div>
+              <label class="block text-slate-300 font-bold mb-1">Detailed Description</label>
+              <textarea id="help-desc" rows="4" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white focus:border-pink-500 outline-none" placeholder="Explain what you need assistance with..."></textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-slate-300 font-bold mb-1">Category</label>
+                <select id="help-category" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white">
+                  <option value="Mentorship">Mentorship Request</option>
+                  <option value="Tech">Technical / Network Issue</option>
+                  <option value="Submission">Submission Question</option>
+                  <option value="Logistics">Venue / Logistics</option>
+                  <option value="Rules">Rules / Eligibility</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-slate-300 font-bold mb-1">Urgency</label>
+                <select id="help-priority" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white">
+                  <option value="High">High (Blocking progress)</option>
+                  <option value="Critical">Critical (Immediate help)</option>
+                  <option value="Medium">Medium (General question)</option>
+                  <option value="Low">Low (Feedback)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-slate-300 font-bold mb-1">Your Name / Handle</label>
+                <input id="help-name" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white" placeholder="e.g. Alex Rivera">
+              </div>
+              <div>
+                <label class="block text-slate-300 font-bold mb-1">Team Name / Location</label>
+                <input id="help-team" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white" placeholder="e.g. NeuralSync / Lab B">
+              </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+              <button type="submit" class="bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold px-6 py-3 rounded-xl shadow-lg shadow-pink-600/30 transition-all flex items-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i> Dispatch Request to Organizers
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ==================== ORGANIZER / ADMIN PORTAL VIEWS ==================== -->
+
+      <!-- TAB: ORGANIZER COMMAND DASHBOARD (REDESIGNED FROM SCRATCH) -->
+      <section id="view-organizer_dashboard" class="tab-view hidden space-y-6">
+        <!-- Admin Operations Header Banner -->
+        <div class="glass-panel rounded-2xl p-6 border border-emerald-500/30 bg-gradient-to-r from-slate-950 via-slate-900 to-indigo-950/60 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> Admin Operations Session Active
+              </span>
+            </div>
+            <h3 class="text-2xl font-black text-white mt-1.5">Hackathon Admin & Operations Console</h3>
+            <p class="text-xs text-slate-300 mt-0.5">Manage events, assign judge marks, evaluate submissions, add/remove teams & members, ingest PDF rulebooks, triage incidents, and audit analytics.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="promptCreateEvent()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-black px-4 py-2.5 rounded-xl shadow-lg shadow-red-600/30 flex items-center gap-2 transition-all">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i> Add New Event
+            </button>
+            <button onclick="switchTab('knowledge')" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-md flex items-center gap-2 transition-all">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i> Upload PDF
+            </button>
+            <button onclick="switchTab('issues')" class="bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-md flex items-center gap-2 transition-all">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i> Incident Triage
+            </button>
+            <button onclick="switchTab('analytics')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl shadow-md flex items-center gap-2 transition-all">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Analytics
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Hackathon Events Management Hub -->
+        <div class="glass-panel rounded-2xl p-6 border border-amber-500/30 space-y-4">
+          <div class="flex items-center justify-between border-b border-dark-border pb-3">
+            <div>
+              <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+                Active Hackathon Competitions & Operations
+              </h3>
+              <p class="text-xs text-slate-400">Select any event to open its Leaderboard, assign Judge Marks, evaluate Submissions, or manage Team Rosters.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="promptCreateEvent()" class="px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold shadow-md shadow-red-600/30 flex items-center gap-1.5 transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Event
+              </button>
+              <button onclick="switchTab('events')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 flex items-center gap-1 transition-all">
+                <span>View Full Directory</span> <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <div id="organizer-events-dashboard-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Dynamically populated by loadOrganizerEventsDashboard() -->
+          </div>
+        </div>
+
+        <!-- Live Event Activity Stream -->
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-4">
+          <div class="flex items-center justify-between border-b border-dark-border pb-3">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="rss" class="w-4 h-4 text-indigo-400"></i>
+              Event Operations Activity Audit Log
+            </h3>
+            <span class="text-[10px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded font-mono">Live</span>
+          </div>
+          <div id="dashboard-activity-list" class="space-y-3 overflow-y-auto max-h-72 custom-scrollbar pr-1">
+            <div class="text-xs text-slate-500 text-center py-8">Loading event stream...</div>
+          </div>
+        </div>
+      </section>
+
+
+
+      <!-- TAB: KNOWLEDGE BASE (ORGANIZER) -->
+      <section id="view-knowledge" class="tab-view hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-4">
+          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-dark-border pb-4">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="book-open" class="w-5 h-5 text-indigo-400"></i>
+                Organizer Knowledge Base & Document Pipeline
+              </h3>
+              <p class="text-xs text-slate-400">Upload official PDF rulebooks, schedules, or TXT guidelines. Documents are cleaned, chunked, and vector-indexed for the RAG Concierge.</p>
+            </div>
+            <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-indigo-600/30 flex items-center gap-2 transition-all">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+              <span>Upload Document (PDF / TXT)</span>
+              <input type="file" id="file-upload-input" onchange="handleFileUpload(event)" class="hidden" accept=".pdf,.txt,.md,.markdown,.csv,.json">
+            </label>
+          </div>
+
+          <!-- Document List Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="text-xs text-slate-400 uppercase bg-slate-900/60 border-b border-dark-border">
+                <tr>
+                  <th class="py-3 px-4">Document Name</th>
+                  <th class="py-3 px-4">Format</th>
+                  <th class="py-3 px-4">Pages</th>
+                  <th class="py-3 px-4">Vector Chunks</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4">Uploaded</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="documents-table-body" class="divide-y divide-dark-border">
+                <tr>
+                  <td colspan="7" class="text-center py-6 text-slate-500">Loading knowledge base documents...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Chunks Inspector Modal -->
+        <div id="chunks-inspector-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="glass-panel w-full max-w-4xl rounded-2xl max-h-[85vh] flex flex-col border border-white/10 shadow-2xl">
+            <div class="p-5 border-b border-dark-border flex items-center justify-between bg-slate-900/80">
+              <div>
+                <h4 class="text-base font-bold text-white flex items-center gap-2" id="inspector-modal-title">Vector Chunk Inspector</h4>
+                <p class="text-xs text-slate-400">Inspecting extracted chunks, page numbers, and token counts</p>
+              </div>
+              <button onclick="closeChunksModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+            <div id="inspector-modal-content" class="p-6 overflow-y-auto space-y-4 flex-1 custom-scrollbar"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ORGANIZER ISSUES (TRIAGE) -->
+      <section id="view-issues" class="tab-view hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-4">
+          <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-dark-border pb-4">
+            <div>
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="alert-circle" class="w-5 h-5 text-red-400"></i>
+                Organizer Incident Triage & Ticket Management
+              </h3>
+              <p class="text-xs text-slate-400">Track and resolve participant roadblocks, mentor requests, hardware issues, and submission inquiries in real-time.</p>
+            </div>
+            <button onclick="openNewIssueModal()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg shadow-red-600/30 flex items-center gap-2 transition-all">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Log Organizer Incident</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between flex-wrap gap-3 bg-slate-900/60 p-3 rounded-xl border border-dark-border">
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 font-semibold">Status:</span>
+              <button onclick="filterIssuesStatus('')" class="issue-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-red-600 text-white" data-status="">All</button>
+              <button onclick="filterIssuesStatus('Open')" class="issue-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700" data-status="Open">Open</button>
+              <button onclick="filterIssuesStatus('In Progress')" class="issue-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700" data-status="In Progress">In Progress</button>
+              <button onclick="filterIssuesStatus('Resolved')" class="issue-filter-btn px-2.5 py-1 rounded text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700" data-status="Resolved">Resolved</button>
+            </div>
+            <div class="text-xs text-slate-400" id="issues-counter-pill">Showing active triage tickets</div>
+          </div>
+
+          <div class="space-y-3" id="issues-list-container">
+            <div class="text-center py-12 text-slate-500">Loading organizer issues...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: ORGANIZER ANALYTICS -->
+      <section id="view-analytics" class="tab-view hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-6">
+          <div class="border-b border-dark-border pb-4">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-400"></i>
+              Real-Time Organizer Analytics & Telemetry
+            </h3>
+            <p class="text-xs text-slate-400">Live aggregated statistics and visual distributions powered by SQLite database telemetry.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="glass-card p-5 rounded-xl border border-white/5">
+              <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-400"></i>
+                Hacker Role Distribution
+              </h4>
+              <div class="h-64 flex items-center justify-center">
+                <canvas id="chart-roles"></canvas>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-xl border border-white/5">
+              <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+                Submission Health Tier Breakdown
+              </h4>
+              <div class="h-64 flex items-center justify-center">
+                <canvas id="chart-health"></canvas>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-xl border border-white/5">
+              <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                <i data-lucide="layers" class="w-4 h-4 text-amber-400"></i>
+                Issues by Category
+              </h4>
+              <div class="h-64 flex items-center justify-center">
+                <canvas id="chart-issue-cats"></canvas>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-xl border border-white/5">
+              <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                <i data-lucide="alert-triangle" class="w-4 h-4 text-red-400"></i>
+                Issues by Priority Severity
+              </h4>
+              <div class="h-64 flex items-center justify-center">
+                <canvas id="chart-issue-prio"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: TEAM GEM SHOWROOM (Shared across both portals) -->
+      <section id="view-team_gem" class="tab-view hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-6">
+          <div class="border-b border-dark-border pb-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300 text-xs font-bold border border-pink-500/30">Team Gem</span>
+                <span class="text-xs text-slate-400">Hackathon Presentation Package</span>
+              </div>
+              <h3 class="text-xl font-extrabold text-white mt-1">Autonomous Hackathon Concierge & Event Operations Agent</h3>
+            </div>
+            <div class="text-xs text-slate-400 bg-slate-900/80 px-3.5 py-2 rounded-xl border border-dark-border">
+              4 Dedicated Presentation Folders in <code class="text-indigo-300">team_presentation/</code>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="members-showroom-container">
+            <div class="col-span-full text-center py-12 text-slate-500">Loading member presentation profiles...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: SETTINGS & DIAGNOSTICS (ORGANIZER) -->
+      <section id="view-settings" class="tab-view hidden space-y-6">
+        <div class="glass-panel rounded-2xl p-6 border border-white/5 space-y-6 max-w-3xl">
+          <div class="border-b border-dark-border pb-4">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="settings" class="w-5 h-5 text-indigo-400"></i>
+              Event Operations & System Diagnostics
+            </h3>
+            <p class="text-xs text-slate-400">Configure hackathon deadline, cloud LLM integration, and verify all sub-engines.</p>
+          </div>
+
+          <form onsubmit="saveEventSettings(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Live Hackathon Countdown Target (ISO UTC)</label>
+              <input id="setting-deadline" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500 outline-none" value="2026-08-28T18:00:00Z">
+              <p class="text-[11px] text-slate-500 mt-1">Format: YYYY-MM-DDTHH:MM:SSZ</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1.5">Google Gemini API Key (Optional)</label>
+              <input id="setting-gemini-key" type="password" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-500 outline-none">
+              <p class="text-[11px] text-slate-500 mt-1">If unset, system runs 100% locally with high-precision Vector + Cosine extractive engine.</p>
+            </div>
+
+            <div class="pt-2 flex items-center gap-3">
+              <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-indigo-600/30 transition-all flex items-center gap-2">
+                <i data-lucide="save" class="w-4 h-4"></i> Save Settings
+              </button>
+              <button type="button" onclick="runSystemDiagnostics()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-4 py-2.5 rounded-xl border border-slate-700 transition-all flex items-center gap-2">
+                <i data-lucide="stethoscope" class="w-4 h-4"></i> Run System Diagnostics
+              </button>
+            </div>
+          </form>
+
+          <div id="diagnostics-result" class="hidden p-4 rounded-xl bg-slate-950 border border-dark-border text-xs space-y-2"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- Modal 1: Register Hacker Profile -->
+  <div id="modal-participant" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl p-6 border border-white/10 space-y-4">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <h4 class="text-base font-bold text-white">Register Hacker Profile</h4>
+        <button onclick="closeModal('modal-participant')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitNewParticipant(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Full Name</label>
+          <input id="part-name" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="e.g. Alex Rivera">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Email</label>
+          <input id="part-email" type="email" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="alex@hackathon.dev">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Primary Role</label>
+          <select id="part-role" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white">
+            <option value="AI/ML Engineer">AI/ML Engineer</option>
+            <option value="Full Stack Developer">Full Stack Developer</option>
+            <option value="Backend Developer">Backend Developer</option>
+            <option value="Frontend Developer">Frontend Developer</option>
+            <option value="UI/UX Designer">UI/UX Designer</option>
+            <option value="Blockchain Developer">Blockchain Developer</option>
+            <option value="Product Manager">Product Manager</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Key Skills (comma-separated)</label>
+          <input id="part-skills" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="Python, FastAPI, PyTorch, React">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Hackathon Interests (comma-separated)</label>
+          <input id="part-interests" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="Autonomous AI Agents, Developer Tooling">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Short Bio</label>
+          <textarea id="part-bio" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="Passionate about building agentic workflows..."></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-participant')" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-purple-600 text-white font-bold">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Create / Edit Submission -->
+  <div id="modal-submission" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-xl rounded-2xl p-6 border border-white/10 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <h4 class="text-base font-bold text-white">Project Submission & Health Check</h4>
+        <button onclick="closeModal('modal-submission')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitProjectSubmission(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Select Registered Event *</label>
+          <select id="sub-event-id" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-lg p-2.5 text-white font-semibold">
+            <!-- Populated dynamically with registered events -->
+          </select>
+          <p class="text-[10px] text-indigo-400 mt-1">Projects can only be submitted for events you have registered for.</p>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Team Selection *</label>
+          <select id="sub-team-id" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white">
+            <option value="team_gem">Team Gem (Team ID: team_gem)</option>
+            <option value="team_crypto_agent">CipherGuardians (Team ID: team_crypto_agent)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Project Title</label>
+          <input id="sub-title" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="e.g. Autonomous Hackathon Concierge">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Tagline / Elevator Pitch</label>
+          <input id="sub-tagline" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="24/7 AI-powered concierge with grounded RAG...">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Detailed Description & Architecture</label>
+          <textarea id="sub-description" rows="4" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="Explain the problem statement, technical architecture, and impact... (>250 chars for full score)"></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Primary Track</label>
+            <select id="sub-track" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white">
+              <option value="Autonomous AI Agents">Autonomous AI Agents</option>
+              <option value="Developer Tooling & Infra">Developer Tooling & Infra</option>
+              <option value="Decentralized Systems & Web3">Decentralized Systems & Web3</option>
+              <option value="Healthcare & Life Sciences">Healthcare & Life Sciences</option>
+              <option value="Climate Tech & Smart Cities">Climate Tech & Smart Cities</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Tech Stack Tags</label>
+            <input id="sub-tech" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="Python, FastAPI, React, SQLite">
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Public GitHub/GitLab Repository URL</label>
+          <input id="sub-repo" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="https://github.com/team-gem/project">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Live Hosted Demo URL</label>
+            <input id="sub-demo" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="https://concierge.hackathon-gem.ai">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Video Pitch URL (YouTube/Loom)</label>
+            <input id="sub-video" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="https://youtube.com/watch?v=demo">
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Status</label>
+          <select id="sub-status" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white">
+            <option value="draft">Draft (Work in Progress)</option>
+            <option value="submitted">Submitted (Final for Judging)</option>
+          </select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-submission')" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 text-white font-bold">Evaluate & Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Log Organizer Incident -->
+  <div id="modal-issue" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-white/10 space-y-4">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <h4 class="text-base font-bold text-white">Log Organizer Incident</h4>
+        <button onclick="closeModal('modal-issue')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitNewIssue(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Issue Title</label>
+          <input id="iss-title" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="e.g. Wi-Fi connection drop in Hacker Lab B">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Description</label>
+          <textarea id="iss-desc" rows="3" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="Provide details..."></textarea>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Category</label>
+            <select id="iss-cat" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white">
+              <option value="Tech">Tech</option>
+              <option value="Mentorship">Mentorship</option>
+              <option value="Submission">Submission</option>
+              <option value="Logistics">Logistics</option>
+              <option value="Rules">Rules</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Priority</label>
+            <select id="iss-prio" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white">
+              <option value="High">High</option>
+              <option value="Critical">Critical</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Reported By</label>
+            <input id="iss-reporter" required class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="e.g. Mentor Sarah">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Team / Location</label>
+            <input id="iss-team" class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white" placeholder="e.g. NeuralSync / Lab 4">
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-issue')" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-red-600 text-white font-bold">Log Ticket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Organizer Passcode Authentication Modal -->
+  <div id="modal-organizer-auth" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-red-500/30 space-y-4 shadow-2xl pulse-glow-red">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <div class="flex items-center space-x-2.5">
+          <div class="w-8 h-8 rounded-lg bg-red-600/20 text-red-400 flex items-center justify-center border border-red-500/40">
+            <i data-lucide="shield-alert" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-sm font-bold text-white">Organizer Security Verification</h4>
+            <p class="text-[10px] text-slate-400">Restricted Administrative Operations</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-organizer-auth')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Access to Document Ingestion, Incident Triage queues, and Event Configuration is restricted to verified hackathon organizers.
+      </p>
+
+      <form onsubmit="handleOrganizerAuthSubmit(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Enter Organizer Passcode</label>
+          <div class="relative">
+            <input id="organizer-auth-passcode" type="password" required class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-3 text-sm text-white outline-none font-mono" placeholder="••••••••">
+          </div>
+          <div class="text-[10px] text-slate-400 mt-1 flex items-center justify-between">
+            <span>Official Passcode: <code class="text-indigo-400 font-bold bg-slate-900 px-1 py-0.5 rounded">gem2026</code></span>
+            <span class="text-slate-400">Team Gem Console</span>
+          </div>
+        </div>
+
+        <div id="auth-error-msg" class="hidden text-xs text-red-400 bg-red-950/40 p-2 rounded-lg border border-red-800/40"></div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-organizer-auth')" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300">Cancel</button>
+          <button id="auth-submit-btn" type="submit" class="px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-all flex items-center gap-1.5">
+            <i data-lucide="key" class="w-3.5 h-3.5"></i>
+            <span>Authenticate & Unlock</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Participant Registration Modal -->
+  <div id="modal-register-user" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl p-6 border border-indigo-500/30 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+            <i data-lucide="user-plus" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-base font-bold text-white">Register as Hackathon Participant</h4>
+            <p class="text-[10px] text-slate-400">Join the Global AI & Web3 Innovators Hackathon 2026</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-register-user')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleUserRegisterSubmit(event)" class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Full Name *</label>
+            <input id="reg-name" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white" placeholder="e.g. Niharika Nayak">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Email Address *</label>
+            <input id="reg-email" type="email" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white" placeholder="niharika@hackathon.dev">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Password *</label>
+          <input id="reg-password" type="password" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white" placeholder="At least 4 characters">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Primary Role *</label>
+            <select id="reg-role" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white">
+              <option value="AI/ML Engineer">AI/ML Engineer</option>
+              <option value="Full Stack Developer">Full Stack Developer</option>
+              <option value="Backend Developer">Backend Developer</option>
+              <option value="Frontend Developer">Frontend Developer</option>
+              <option value="UI/UX Designer">UI/UX Designer</option>
+              <option value="Blockchain Developer">Blockchain Developer</option>
+              <option value="Product Manager">Product Manager</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Experience Level</label>
+            <select id="reg-exp" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white">
+              <option value="Beginner">Beginner (1st Hackathon)</option>
+              <option value="Intermediate" selected>Intermediate (1-3 yrs)</option>
+              <option value="Advanced">Advanced (3-5 yrs)</option>
+              <option value="Expert">Expert (5+ yrs)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Key Tech Skills (comma-separated)</label>
+          <input id="reg-skills" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white" placeholder="Python, FastAPI, PyTorch, React, Tailwind">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Track Interests (comma-separated)</label>
+          <input id="reg-interests" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white" placeholder="Autonomous AI Agents, Developer Tooling">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Short Bio</label>
+          <textarea id="reg-bio" rows="2" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white" placeholder="Tell potential teammates about yourself..."></textarea>
+        </div>
+
+        <div id="reg-error-msg" class="hidden text-xs text-red-400 bg-red-950/40 p-2.5 rounded-xl border border-red-800/40"></div>
+
+        <div class="pt-2 flex justify-between items-center">
+          <button type="button" onclick="closeModal('modal-register-user'); openModal('modal-login-user');" class="text-xs text-indigo-400 hover:underline">Already registered? Log in</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-register-user')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold">Complete Registration</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: Participant Login Modal -->
+  <div id="modal-login-user" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-purple-500/30 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center border border-purple-500/30">
+            <i data-lucide="log-in" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-base font-bold text-white">Participant Login</h4>
+            <p class="text-[10px] text-slate-400">Access RAG Concierge, Matchmaking & Submissions</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-login-user')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleUserLoginSubmit(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Email Address</label>
+          <input id="login-email" type="email" required class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 rounded-xl p-3 text-sm text-white" placeholder="niharika@hackathon-gem.ai">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Password</label>
+          <input id="login-password" type="password" required class="w-full bg-slate-950 border border-slate-700 focus:border-purple-500 rounded-xl p-3 text-sm text-white" placeholder="••••••••">
+        </div>
+
+        <div id="login-error-msg" class="hidden text-xs text-red-400 bg-red-950/40 p-2.5 rounded-xl border border-red-800/40"></div>
+
+        <div class="pt-2 flex justify-between items-center">
+          <button type="button" onclick="closeModal('modal-login-user'); openModal('modal-register-user');" class="text-xs text-purple-400 hover:underline">Need an account? Register</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-login-user')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold">Log In</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- 1-Click Quick Demo Login -->
+      <div class="pt-3 border-t border-dark-border">
+        <div class="text-[11px] font-bold text-slate-400 mb-2">Or Quick 1-Click Demo Login:</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="quickDemoLogin('niharika@hackathon-gem.ai')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left transition-all">
+            <div class="text-[11px] font-bold text-white">Niharika Nayak</div>
+            <div class="text-[9px] text-indigo-400">AI/ML Lead</div>
+          </button>
+          <button onclick="quickDemoLogin('alex.rivera@neural.dev')" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left transition-all">
+            <div class="text-[11px] font-bold text-white">Alex Rivera</div>
+            <div class="text-[9px] text-emerald-400">AI/ML Engineer</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 7: Pending Team Invitations Drawer -->
+  <div id="modal-invitations" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl p-6 border border-purple-500/30 space-y-4 max-h-[85vh] overflow-y-auto custom-scrollbar shadow-2xl">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-xl bg-purple-600/20 text-purple-400 flex items-center justify-center border border-purple-500/30">
+            <i data-lucide="mail" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-base font-bold text-white">My Pending Team Invitations</h4>
+            <p class="text-[10px] text-slate-400">Review team invitations sent by other hackathon teams</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-invitations')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div id="invitations-list-container" class="space-y-3">
+        <!-- Rendered dynamically via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 8: Send Team Invitation Modal -->
+  <div id="modal-send-invite" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-indigo-500/30 space-y-4">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <h4 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="send" class="w-4 h-4 text-indigo-400"></i>
+          Send Team Invitation
+        </h4>
+        <button onclick="closeModal('modal-send-invite')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleSendInviteSubmit(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="invite-target-recipient-id">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Inviting Participant</label>
+          <div id="invite-target-recipient-name" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold">Recipient Name</div>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Select Your Team *</label>
+          <select id="invite-select-team" required class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white">
+            <!-- Rendered by JS -->
+          </select>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-send-invite')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1.5">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>Send Invite</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 9: Create Event Modal (Organizer Only) -->
+  <div id="modal-create-event" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl p-6 border border-red-500/30 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-xl bg-red-600/20 text-red-400 flex items-center justify-center border border-red-500/30">
+            <i data-lucide="trophy" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-base font-bold text-white">Create New Hackathon / Event</h4>
+            <p class="text-[10px] text-slate-400">Launch a new competition on the Team Gem platform</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-create-event')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleCreateEventSubmit(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Hackathon Title *</label>
+          <input id="evt-title" required class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-2.5 text-white" placeholder="e.g. Autonomous Agentic AI Summit 2026">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Tagline / Overview Description *</label>
+          <textarea id="evt-desc" rows="3" required class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-2.5 text-white" placeholder="Describe the focus, rules, and vision of this hackathon..."></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Total Prize Pool *</label>
+            <input id="evt-prize" required class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-2.5 text-white" placeholder="e.g. $100,000 USD">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Status</label>
+            <select id="evt-status" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white">
+              <option value="active">Active (Hacking Open)</option>
+              <option value="upcoming" selected>Upcoming</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Start Date *</label>
+            <input id="evt-start" type="datetime-local" required class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-2.5 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">End Date (Code Freeze) *</label>
+            <input id="evt-end" type="datetime-local" required class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-2.5 text-white">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Tracks (comma-separated) *</label>
+          <input id="evt-tracks" required class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-2.5 text-white" placeholder="Autonomous AI Agents, Developer Tooling, Web3">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Banner Image URL (Optional)</label>
+          <input id="evt-banner" class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-2.5 text-white" placeholder="https://images.unsplash.com/...">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Organizer Admin Passcode *</label>
+          <input id="evt-passcode" type="password" required class="w-full bg-slate-950 border border-slate-700 focus:border-red-500 rounded-xl p-2.5 text-white" placeholder="gem2026">
+        </div>
+
+        <div id="evt-error-msg" class="hidden text-xs text-red-400 bg-red-950/40 p-2.5 rounded-xl border border-red-800/40"></div>
+
+  <!-- Modal 10: Edit Event Modal (Organizer Only) -->
+  <div id="modal-edit-event" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-lg rounded-2xl p-6 border border-indigo-500/30 space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar shadow-2xl">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+            <i data-lucide="edit-3" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-base font-bold text-white">Edit Hackathon Event</h4>
+            <p class="text-[10px] text-slate-400">Update event details, prize pool, status, or tracks</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-edit-event')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleEditEventSubmit(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="edit-evt-id">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Hackathon Title *</label>
+          <input id="edit-evt-title" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Tagline / Overview Description *</label>
+          <textarea id="edit-evt-desc" rows="3" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Total Prize Pool *</label>
+            <input id="edit-evt-prize" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Status</label>
+            <select id="edit-evt-status" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-white">
+              <option value="active">Active (Hacking Open)</option>
+              <option value="upcoming">Upcoming</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">Start Date *</label>
+            <input id="edit-evt-start" type="datetime-local" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-semibold mb-1">End Date (Code Freeze) *</label>
+            <input id="edit-evt-end" type="datetime-local" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Tracks (comma-separated) *</label>
+          <input id="edit-evt-tracks" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Banner Image URL</label>
+          <input id="edit-evt-banner" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Organizer Admin Passcode *</label>
+          <input id="edit-evt-passcode" type="password" required class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl p-2.5 text-white" placeholder="gem2026">
+        </div>
+
+        <div id="edit-evt-error-msg" class="hidden text-xs text-red-400 bg-red-950/40 p-2.5 rounded-xl border border-red-800/40"></div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-edit-event')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold flex items-center gap-1.5 transition-all">
+            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            <span>Save Event Changes</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 11: Admin Assign Judge Score Modal -->
+  <div id="modal-judge-score" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel w-full max-w-md rounded-2xl p-6 border border-amber-500/30 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-dark-border pb-3">
+        <div class="flex items-center space-x-2">
+          <div class="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
+            <i data-lucide="star" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h4 class="text-base font-bold text-white">Assign Admin Judge Marks</h4>
+            <p class="text-[10px] text-slate-400">Score team project & update event leaderboard rank</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-judge-score')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleJudgeScoreSubmit(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="score-team-id">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Target Team</label>
+          <div id="score-team-name-display" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-bold">Team Name</div>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Admin Judge Score (0 to 100) *</label>
+          <input id="score-value" type="number" min="0" max="100" step="0.5" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl p-2.5 text-white font-bold text-base" placeholder="85.5">
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Judge Feedback & Notes (Optional)</label>
+          <textarea id="score-feedback" rows="3" class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl p-2.5 text-white" placeholder="Great architecture, clean code, impressive demo..."></textarea>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Organizer Admin Passcode *</label>
+          <input id="score-passcode" type="password" required class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl p-2.5 text-white" placeholder="gem2026">
+        </div>
+
+        <div id="score-error-msg" class="hidden text-xs text-red-400 bg-red-950/40 p-2.5 rounded-xl border border-red-800/40"></div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-judge-score')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black flex items-center gap-1.5 transition-all">
+            <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+            <span>Save Marks & Update Leaderboard</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLICATION SCRIPTS -->
+  <script src="/static/app.js"></script>
+</body>
+</html>
+
+
+

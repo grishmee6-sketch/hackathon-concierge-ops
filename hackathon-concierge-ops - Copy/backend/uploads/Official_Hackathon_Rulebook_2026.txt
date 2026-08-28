@@ -1,0 +1,46 @@
+GLOBAL AI & WEB3 INNOVATORS HACKATHON 2026
+OFFICIAL RULES, ELIGIBILITY & GUIDELINES
+
+1. HACKATHON OVERVIEW & THEME
+The Global AI & Web3 Innovators Hackathon 2026 is organized by Team Gem. The central theme is "Autonomous Agents for Real-World Impact". Participants build working full-stack applications, intelligent agentic workflows, and decentralized infrastructure.
+
+2. TEAM RULES & ELIGIBILITY
+- Team Size: Teams must consist of a minimum of 1 participant and a maximum of 4 participants. No team may exceed 4 members under any circumstance.
+- Eligibility: Open to university students, professional developers, researchers, and designers worldwide. Participants must be at least 18 years old.
+- Cross-Team Participation: An individual can only be registered with one single team. Dual-team membership is strictly prohibited.
+- Code Originality: All project code must be written during the hackathon period (August 25-28, 2026). Pre-existing public open-source libraries, APIs, and frameworks may be used, but core application logic must be authored during the event.
+
+3. SUBMISSION REQUIREMENTS & DEADLINE
+- Submission Deadline: Friday, August 28, 2026, at 18:00 UTC (6:00 PM UTC). Late submissions will NOT be accepted.
+- Mandatory Submission Components:
+  1. Project Title and concise Elevator Pitch.
+  2. Public Open-Source Repository URL (GitHub, GitLab, or Bitbucket) with an active README and setup instructions.
+  3. Live Hosted Application Demo URL or accessible staging environment.
+  4. Video Demonstration URL (2-3 minute Loom or YouTube walkthrough showcasing agentic capabilities).
+  5. Team member list with assigned technical roles.
+  6. Selection of one primary hackathon track.
+
+4. TRACKS & THEMATIC FOCUS
+- Track 1: Autonomous AI Agents (Multi-agent orchestration, tool use, memory, autonomous copilots).
+- Track 2: Developer Tooling & Infra (Developer productivity, CI/CD telemetry, testing agents).
+- Track 3: Decentralized Systems & Web3 (Smart contract automation, autonomous DAOs, crypto agent escrows).
+- Track 4: Healthcare & Life Sciences (Clinical decision support, biomedical research copilots).
+- Track 5: Climate Tech & Smart Cities (Energy microgrids, smart mobility, carbon tracking).
+
+5. JUDGING CRITERIA (100 TOTAL POINTS)
+- Impact & Practical Value (30 Points): Does the solution address a significant real-world challenge? Is it viable and genuinely useful?
+- Technical Complexity & Architecture (30 Points): Quality of system architecture, robust backend engineering, effective API integrations, and code cleanliness.
+- Agent Autonomy & Intelligence (25 Points): Degree of real decision-making, grounded knowledge retrieval, self-correction, or autonomous execution.
+- User Experience & Polish (15 Points): Responsive design, smooth intuitive UI, clear feedback states, and overall visual polish.
+
+6. PRIZES & AWARDS
+- 1st Place (Grand Champion): $10,000 USD Cash + Fast-Track Entry into the Gem Global Accelerator.
+- 2nd Place: $5,000 USD Cash + $10,000 Cloud Compute Credits.
+- 3rd Place: $2,500 USD Cash + 6 Months Dedicated Technical Mentorship.
+- Best Agentic UX Special Award: $1,500 USD Cash.
+
+7. VENUE, CODE OF CONDUCT & LOGISTICS
+- Main Wi-Fi SSID: Hackathon-5G-HighSpeed | Password: AgenticHack2026!
+- Organizer Help Desk: Available 24/7 in Discord #organizer-help and live concierge portal.
+- Mentor Office Hours: Daily from 10:00 to 12:00 UTC and 16:00 to 18:00 UTC in Mentorship Lab 4.
+- Code of Conduct: Respectful, harassment-free environment for everyone regardless of gender, race, or background. Violations result in immediate disqualification.

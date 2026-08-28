@@ -1,0 +1,29 @@
+GLOBAL AI & WEB3 INNOVATORS HACKATHON 2026
+MASTER EVENT SCHEDULE & TIMELINE
+
+DAY 1: AUGUST 25, 2026 (KICKOFF & TEAM MATCHING)
+- 09:00 UTC: Opening Ceremony & Welcome Keynote by Team Gem.
+- 10:30 UTC: Team Formation Mixer & Autonomous Matchmaking System Opens.
+- 12:00 UTC: Hacking Officially Begins!
+- 15:00 UTC: Workshop: Building High-Precision RAG Agents with Grounded Guardrails.
+- 18:00 UTC: Dinner & Evening Mentor Check-In.
+
+DAY 2: AUGUST 26, 2026 (BUILDING & MID-POINT MILESTONE)
+- 08:30 UTC: Morning Breakfast & Daily Standup.
+- 11:00 UTC: Workshop: Multi-Vector Submission Health Telemetry & Automated QA.
+- 14:00 UTC: Mid-Point Project Check-In (Optional feedback session with judges).
+- 17:00 UTC: Mentorship Office Hours - System Architecture Review.
+- 23:00 UTC: Midnight Snack & Gaming Break.
+
+DAY 3: AUGUST 27, 2026 (DEEP SPRINT & POLISH)
+- 09:00 UTC: Day 3 Standup & Submission Portal Dry-Run.
+- 14:00 UTC: Workshop: Polishing Pitch Videos and Live Demo Deployments.
+- 20:00 UTC: Code Quality & Health Score Validation Window.
+
+DAY 4: AUGUST 28, 2026 (SUBMISSION, DEMOS & AWARDS)
+- 12:00 UTC: Final Submission Warning (6 hours remaining).
+- 17:00 UTC: Final Countdown - 1 Hour to Code Freeze!
+- 18:00 UTC: CODE FREEZE & PROJECT SUBMISSION DEADLINE. No edits permitted after this time.
+- 19:00 UTC: Top 10 Finalist Live Pitch Presentations (Main Stage & YouTube Stream).
+- 21:00 UTC: Judges Deliberation.
+- 21:45 UTC: Closing & Awards Ceremony. Announcement of $19,000+ in Total Prizes!
